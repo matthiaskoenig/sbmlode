@@ -24,9 +24,9 @@ Neither branch accepts a direct push, every change goes through a pull request a
 | `ty` | `ty.yml` | `tox r -e ty` |
 | `docs` | `docs.yml` | the release notes check and the strict zensical build including the API reference |
 
-`tests` aggregates the test matrix into a single job, so the name of the required check stays the same when the matrix changes. The job `julia` runs the generated julia code; its packages take long to install and precompile, so it runs only for a release tag and on demand (`workflow_dispatch`): it is no required check of a pull request, but the release of a tag waits for it.
+`tests` aggregates the test matrix into a single job, so the name of the required check stays the same when the matrix changes. The job `julia` runs the generated julia code; its packages take long to install and precompile, so it runs for every push to `develop` and on demand (`workflow_dispatch`), not for a pull request: it is no required check of a pull request, but a release waits for it, see [Release](#release).
 
-Continuous integration is kept small: every workflow cancels its running build when a newer commit of the same branch or pull request arrives, uv caches the packages and the interpreters between runs, dependabot proposes its updates once a month, and the matrix tests only the newest python. The other python versions and `lowest` are tested locally with `tox run-parallel`, see [Testing](#testing), before a pull request is opened.
+Continuous integration is kept small: a newer commit of a pull request cancels its running build, while a push to `develop` is never cancelled, so that every commit of `develop` has a complete run a release can rely on. uv caches the packages and the interpreters, julia its packages and tectonic its TeX packages; only the runs of `develop` save a cache, a pull request restores the one of `develop`. Dependabot proposes its updates once a month, and the matrix tests only the newest python. The other python versions and `lowest` are tested locally with `tox run-parallel`, see [Testing](#testing), before a pull request is opened.
 
 Further rules: conversations have to be resolved before the merge, an approval is dismissed when new commits are pushed, the history stays linear (squash or rebase, no merge commits), and the maintainer is the code owner (`.github/CODEOWNERS`).
 
@@ -146,6 +146,8 @@ A release is made from `develop`:
     git push origin x.y.z
     ```
 
-    This starts the `CI-CD` workflow, which runs the tests, builds the distributions (`build`), publishes them to [PyPI](https://pypi.org/project/sbmlode/) by trusted publishing (`publish`), creates the GitHub release (`github-release`) and fast-forwards `main` (`sync-main`). A tag cannot be moved or deleted afterwards.
+    This starts the `CI-CD` workflow. A release does not run the tests again: the push of the merged commit to `develop` ran the test matrix, `R`, `latex` and `julia` on exactly this tree, and the job `tested on develop` waits for that run and fails unless it succeeded (or if there is none, or the tag is not on `develop`), so the tag can be pushed right after the merge. Then the workflow builds the distributions (`build`), publishes them to [PyPI](https://pypi.org/project/sbmlode/) by trusted publishing (`publish`), creates the GitHub release (`github-release`) and fast-forwards `main` (`sync-main`). A tag cannot be moved or deleted afterwards. If the run on `develop` failed, fix it through a pull request, tag that commit instead, or re-run the failed jobs of the `develop` run and then of the release.
+
+    The path of a release up to the upload can be tried without a tag: run the `CI-CD` workflow on `develop` by hand with `dry_run` (`gh workflow run ci-cd.yml --ref develop -f dry_run=true`), which runs `tested on develop` and `build` for the newest commit of `develop` and checks the release notes of the version of the package, and publishes nothing.
 
 6. once Zenodo has archived the release, cite it through a pull request: the version DOI (listed by `https://zenodo.org/api/records?q=conceptrecid:23179199&all_versions=true&sort=mostrecent`) and `date-released` in `CITATION.cff`, and the version, the month and the DOI of the citation in `README.md` and `docs/index.md`
