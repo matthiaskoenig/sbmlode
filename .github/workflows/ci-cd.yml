@@ -10,9 +10,11 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        # the path of a release on the chosen branch without a tag and without
-        # the upload: `tested on develop` and `build`, nothing is published
-        description: "Release dry run: check the develop run of the commit and build, publish nothing"
+        # the path of a release for the newest commit of develop (run it on
+        # develop, the job `tested` refuses a commit which is not on develop)
+        # without a tag and without the upload: `tested on develop` and
+        # `build`, nothing is published
+        description: "Release dry run (run on develop): check the develop run of the commit and build, publish nothing"
         type: boolean
         default: false
 
@@ -162,8 +164,10 @@ jobs:
       with:
         version: "1.11"
     - name: Cache the julia packages
-      # saved by the pushes to develop; the job never runs for a release, see
-      # the cache of uv above
+      # saved by the pushes to develop; the action restores and saves alike, so
+      # a run on demand of another branch goes without it. The job never runs
+      # for a release, see the cache of uv above
+      if: github.ref == 'refs/heads/develop'
       uses: julia-actions/cache@9353db09a0f2bbbdec6f41791918c75d37391b36  # v3.5.0  # zizmor: ignore[cache-poisoning]
     - name: Install the julia packages
       # the packages of the generated code (the integrators, the table of a
