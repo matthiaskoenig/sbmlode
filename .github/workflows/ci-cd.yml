@@ -41,7 +41,7 @@ env:
 jobs:
   test:
     # a release is not tested again, see the job `tested`
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.dry_run }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && !inputs.dry_run }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -102,7 +102,7 @@ jobs:
     # jobs change with the matrix, this name does not
     name: tests
     needs: test
-    if: ${{ always() && !startsWith(github.ref, 'refs/tags/') && !inputs.dry_run }}
+    if: ${{ always() && !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -185,7 +185,7 @@ jobs:
     # of tox.ini, in which a missing R fails the tests. It runs for every pull
     # request and is a check the branch protection requires: the R code is a
     # format of the package. A release is not tested again, see the job `tested`
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.dry_run }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -238,7 +238,7 @@ jobs:
     # toolchain fails the tests. It runs for every pull request and is a check the
     # branch protection requires: the documents are formats of the package. A
     # release is not tested again, see the job `tested`
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.dry_run }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -304,7 +304,7 @@ jobs:
     # julia on exactly this tree; the job waits for that run and fails unless it
     # succeeded, so the tag can be pushed right after the merge of the release
     name: tested on develop
-    if: startsWith(github.ref, 'refs/tags/') || inputs.dry_run
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -355,7 +355,7 @@ jobs:
     # builds the distributions of a release without any write permission; the
     # jobs which publish them only download what was built here
     needs: tested
-    if: startsWith(github.ref, 'refs/tags/') || inputs.dry_run
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -396,7 +396,10 @@ jobs:
     # the only job which can publish to PyPI, by trusted publishing through the
     # `pypi` environment; nothing is checked out and nothing is built here
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    # only the push of a tag publishes, never a run on demand: a manual run
+    # on a tag ref (whatever dry_run says) would otherwise upload to PyPI,
+    # create the GitHub release and move main
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -420,7 +423,10 @@ jobs:
   github-release:
     # created once the package is on PyPI
     needs: publish
-    if: startsWith(github.ref, 'refs/tags/')
+    # only the push of a tag publishes, never a run on demand: a manual run
+    # on a tag ref (whatever dry_run says) would otherwise upload to PyPI,
+    # create the GitHub release and move main
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -444,7 +450,10 @@ jobs:
   sync-main:
     # main tracks the latest published release, see docs/development.md
     needs: [publish, github-release]
-    if: startsWith(github.ref, 'refs/tags/')
+    # only the push of a tag publishes, never a run on demand: a manual run
+    # on a tag ref (whatever dry_run says) would otherwise upload to PyPI,
+    # create the GitHub release and move main
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
