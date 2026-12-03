@@ -13,8 +13,8 @@ identifiers:
     value: 10.5281/zenodo.23179199
     description: the concept doi of all versions
   - type: doi
-    value: 10.5281/zenodo.23550486
-    description: the doi of version 0.3.1
+    value: 10.5281/zenodo.24778724
+    description: the doi of version 0.3.4
 version: "0.3.4"
 date-released: "2026-12-03"
 doi: "10.5281/zenodo.23179199"
