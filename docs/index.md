@@ -48,18 +48,18 @@ The [Guide](formats.md) describes the formats, their options, the supported SBML
 
 If you use sbmlode please cite the archived software on [Zenodo](https://doi.org/10.5281/zenodo.23179199):
 
-> König, M. (2026). *sbmlode: ordinary differential equations of SBML models* (Version 0.3.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23550486
+> König, M. (2026). *sbmlode: ordinary differential equations of SBML models* (Version 0.3.4) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24778724
 
 ```bibtex
 @software{koenig_sbmlode,
   author    = {König, Matthias},
   title     = {sbmlode: ordinary differential equations of SBML models},
   year      = {2026},
-  month     = oct,
-  version   = {0.3.1},
+  month     = dec,
+  version   = {0.3.4},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.23550486},
-  url       = {https://doi.org/10.5281/zenodo.23550486},
+  doi       = {10.5281/zenodo.24778724},
+  url       = {https://doi.org/10.5281/zenodo.24778724},
 }
 ```
 
