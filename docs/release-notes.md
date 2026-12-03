@@ -2,6 +2,15 @@
 
 What changed in every version of sbmlode, the newest first. The notes of a version are the text of its [release on GitHub](https://github.com/matthiaskoenig/sbmlode/releases), where the source of that version is archived.
 
+## 0.3.4
+
+sbmlode 0.3.4 reads models with python-libsbml 5.22.0. Nothing changes in the code sbmlode writes.
+
+### Dependencies
+
+- `python-libsbml` is 5.22.0 or newer, formerly 5.21.2. [libsbml 5.22.0](https://github.com/sbmlteam/libsbml/releases/tag/v5.22.0) fixes a segmentation fault on a recursive function definition, the writer of a lambda without children, the evaluation of the base of a logarithm, the handling of `id` and `name` at SBML L3V2 and memory leaks.
+- No code of sbmlode worked around a defect libsbml 5.22.0 fixes, so none is removed: the walks without recursion stay, since the reader of libsbml still nests a flat n-ary sum as deeply as it is long ([sbmlteam/libsbml#522](https://github.com/sbmlteam/libsbml/issues/522) is open), and so does the reading of a non-ASCII path on Windows through python.
+
 ## 0.3.3
 
 sbmlode 0.3.3 reads and writes the wide math of a model. libsbml reads the flat n-ary sum of a MathML document as a chain of binary nodes, so an assignment rule which sums 1,200 parameters is math 1,200 levels deep: the documents of such a model failed with a `RecursionError`, which the user was shown as "maximum recursion depth exceeded", and dropping the zero terms of such a sum copied the square of its length in nodes. The walks of the printers and of `astutil` carry a stack of their own now, a chain of 20,000 terms renders in every format in under a second, and math which nests genuinely deeper than the printers can read is refused with a message which says so.
