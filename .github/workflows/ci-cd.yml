@@ -49,13 +49,23 @@ jobs:
       # standalone interpreter uv manages, whose libpython is put on the
       # library search path below
       UV_PYTHON_PREFERENCE: only-managed
+      # julia and R are tested by the jobs `julia` and `R`, here their tests skip
+      # at once: windows has julia installed without the packages of the tests,
+      # whose probe (tests/ode_helpers.py) took every worker half a minute
+      SBMLODE_JULIA: unavailable
+      SBMLODE_RSCRIPT: unavailable
     strategy:
       fail-fast: false
       matrix:
-        # continuous integration tests the newest python on every platform, the
-        # older and newer versions and `lowest` are tested locally with
-        # `tox run-parallel`, see docs/development.md
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # continuous integration tests the newest python, a pull request on
+        # linux, a push to develop (whose run a release waits for, see the job
+        # `tested`) and a run on demand on linux, macos and windows; the older
+        # python versions and `lowest` are tested locally with
+        # `tox run`, see docs/development.md
+        os: >-
+          ${{ github.event_name == 'pull_request'
+          && fromJSON('["ubuntu-latest"]')
+          || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
         python-version: ["3.15"]
 
     steps:
@@ -90,11 +100,19 @@ jobs:
     - name: Test with tox
       env:
         TOX_ENV: py${{ matrix.python-version }}
+        # the diffrax code of the curated cases of the SBML test suite runs on
+        # linux only: the code is the same on every platform, the numbers of the
+        # engine on macos and windows are held to roadrunner by
+        # tests/test_ode_diffrax.py, and the sweep took about a fifth of the
+        # time of the tests on windows
+        DESELECT: >-
+          ${{ runner.os != 'Linux'
+          && '--deselect=tests/test_ode_testsuite.py::test_diffrax_curated' || '' }}
       # the tests marked `slow` run locally only; the slowest tests are listed so
       # that a test which becomes slow is seen
       run: >-
         uvx --with "tox-uv==${TOX_UV_VERSION}" "tox@${TOX_VERSION}" -e "${TOX_ENV}"
-        -- -m "not sbml_testsuite and not slow" --durations=15
+        -- -m "not sbml_testsuite and not slow" --durations=15 ${DESELECT:+"$DESELECT"}
       shell: bash
 
   tests:
@@ -134,6 +152,11 @@ jobs:
       # versions it is tested with; only it is loaded, not the default environment
       JULIA_PROJECT: ${{ github.workspace }}/tests/julia
       JULIA_LOAD_PATH: "@:@stdlib"
+      # the packages are compiled for any x86-64 processor rather than the one of
+      # the runner: the runners differ in their processors, and a package compiled
+      # for another one is compiled again, which made most runs of the job compile
+      # dozens of packages for minutes although the cache held them
+      JULIA_CPU_TARGET: generic
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
