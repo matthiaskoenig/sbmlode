@@ -101,10 +101,12 @@ jobs:
       env:
         TOX_ENV: py${{ matrix.python-version }}
         # the diffrax code of the curated cases of the SBML test suite runs on
-        # linux and macos: on windows it compiles the same XLA code as on linux,
-        # in twice the time, a fifth of the time of the job
+        # linux only: the code is the same on every platform, the numbers of the
+        # engine on macos and windows are held to roadrunner by
+        # tests/test_ode_diffrax.py, and the sweep took a fifth of the time of
+        # the job on windows and on macos
         DESELECT: >-
-          ${{ runner.os == 'Windows'
+          ${{ runner.os != 'Linux'
           && '--deselect=tests/test_ode_testsuite.py::test_diffrax_curated' || '' }}
       # the tests marked `slow` run locally only; the slowest tests are listed so
       # that a test which becomes slow is seen
