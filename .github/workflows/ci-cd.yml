@@ -103,8 +103,8 @@ jobs:
         # the diffrax code of the curated cases of the SBML test suite runs on
         # linux only: the code is the same on every platform, the numbers of the
         # engine on macos and windows are held to roadrunner by
-        # tests/test_ode_diffrax.py, and the sweep took a fifth of the time of
-        # the job on windows and on macos
+        # tests/test_ode_diffrax.py, and the sweep took about a fifth of the
+        # time of the tests on windows
         DESELECT: >-
           ${{ runner.os != 'Linux'
           && '--deselect=tests/test_ode_testsuite.py::test_diffrax_curated' || '' }}
