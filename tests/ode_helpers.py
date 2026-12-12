@@ -1464,8 +1464,11 @@ def assert_values_as_roadrunner(sbml: str | Path, values: PointValues) -> None:
     assert_values(
         dict(zip(values.yids, values.y0, strict=True)), initial.assigned, "y0"
     )
+    # the model of a loaded document, which libroadrunner types as optional
+    model = r.model
+    assert model is not None
     for t, x, dxdt, y in values.points:
-        r.model.setTime(t)
+        model.setTime(t)
         reference = roadrunner_reference(
             r, system, dict(zip(values.xids, x, strict=True))
         )
